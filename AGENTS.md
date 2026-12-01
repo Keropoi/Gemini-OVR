@@ -71,10 +71,8 @@
 ```text
 Co-authored-by: Claude <noreply@anthropic.com>
 Co-authored-by: Codex <noreply@openai.com>
-Co-authored-by: Gemini CLI <218195315+gemini-cli@users.noreply.github.com>
+Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>
 ```
-
-> **说明**：GitHub 右侧 **Contributors** 栏对 `Co-authored-by` 仅统计 `User` 类型账号（忽略 `[bot]` 类型）。因此 Gemini 统一使用 `218195315+gemini-cli@users.noreply.github.com`（对应 `@gemini-cli` 终端图标账号），确保与 `@codex`、`@claude` 一样稳定显示在仓库主页 Contributors 列表中。
 
 ### 执行要点
 - `Co-authored-by:` 必须位于 commit message 最底部，且与正文之间**至少保留一个空行**。
@@ -82,6 +80,6 @@ Co-authored-by: Gemini CLI <218195315+gemini-cli@users.noreply.github.com>
 - 命令行提交可使用多个 `-m` 参数或 `--trailer`：
   ```bash
   git commit -m "docs: update architecture and handoff notes" \
-    --trailer "Co-authored-by: Gemini CLI <218195315+gemini-cli@users.noreply.github.com>"
+    --trailer "Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>"
   ```
-- Squash / Rebase 合并分支时，需保留各子提交中所有参与 Agent 的 `Co-authored-by` 尾注，合入默认分支 `main` 后即可在 GitHub 右侧 Contributors 栏显示对应头像。
+- Squash / Rebase 合并分支时，需保留各子提交中所有参与 Agent 的 `Co-authored-by` 尾注，合入默认分支 `main` 后即可在 GitHub 关联对应官方图标。

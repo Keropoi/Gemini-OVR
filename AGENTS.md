@@ -48,28 +48,40 @@
 - **保持 OVR 可恢复性**：任何对 `Configure.ps1` 或 `proxy-gemini.js` 的改动，必须保证 `proxy.original.html` 备份 SHA-256 校验与 `Restore.cmd` 一键无损还原能力完好。
 - **本地监听最小暴露面**：`SpeechBridge` 仅绑定 `127.0.0.1:49735`，保留 `Host` 与 `Origin: http://localhost:5000` 强校验；前端维持 `dispatchOvrCommand` 白名单分发，禁止恢复 `eval()`。
 
-### 多终端并行隔离与交叉审查
-- 当多个 Agent 同时推进代码与文档（如 Codex 改 C# 桥接层、Gemini 改 `docs/` 与双语 `README`）时，优先使用 `git worktree` 在独立目录与分支（如 `feat/codex-*`、`docs/gemini-*`）作业，验证通过后再合并回 `main`。
-- 代码合入 `main` 前优先执行异构交叉审查（例如 Codex 编码后由 Gemini 检查跨文件与文档同步性，或运行 `codex review` / `claude -p` 复核关键安全路径）。
+### 本地多工具启动与并行防冲突规范
+- **共享同一本地仓库根目录**：
+  - `GEMINI.md` 与 `CLAUDE.md` 均在首行通过 `@./AGENTS.md` 引入本文件，协作契约与 Git 提交署名规则只需在此维护一份。
+  - 若使用带「打开文件夹」功能的本地编程工具（如 Antigravity、Codex Desktop、VS Code），直接打开本仓库根目录（当前本机路径：`C:\Users\24349\Documents\ChatGPT\Ovrtool_VRC实时语音同传`）；同一 Windows 账号下操作无需额外配置 Windows 文件共享。
+  - 若使用 `Gemini CLI` 与 `Claude Code`，可打开两个 PowerShell 窗口并先进入仓库目录：
+    ```powershell
+    Set-Location -LiteralPath 'C:\Users\24349\Documents\ChatGPT\Ovrtool_VRC实时语音同传'
+    ```
+    随后在第一个窗口运行 `gemini`，在第二个窗口运行 `claude`（弹出信任目录提示时确认路径一致即可）。若终端提示命令无法识别，可按官方文档安装：[Gemini CLI 安装说明](https://geminicli.com/docs/get-started/installation/) · [Claude Code 快速开始](https://code.claude.com/docs/en/quickstart)。
+- **同目录可见性与防互相覆盖**：
+  - 多个 Agent 打开同一目录时，均能直接看到对方已保存但尚未提交的改动。
+  - **同一目录同时开工**：严格采用“一写一读 / 职责错开”（例如一个修改业务代码，另一个仅做只读审查或独立编写 `docs/` 文档），避免同时改写同一文件。
+  - **多路并行改写代码**：当需要两个 Agent 同时改动代码文件时，利用 `git worktree` 挂载独立工作目录与分支（如 `feat/codex-*`、`docs/gemini-*`），完成后再合并回 `main` 并执行异构交叉审查（如 `codex review` 或 `claude -p`）。
 
 ---
 
 ## 5. Git Commit 署名规范（Contributors 头像关联）
 
-提交代码时**必须保留用户本人的 Git Author 身份**（建议使用已关联 GitHub 账号的邮箱，如 `26355034+Keropoi@users.noreply.github.com` 或 `Keropoi@users.noreply.github.com`），并在提交说明正文下方**空一行**后，按实际参与本次改动的工具追加对应的 `Co-authored-by` 尾注：
+提交代码时**必须保留用户本人的 Git Author 身份**（本仓库已配置为关联 GitHub 的 `26355034+Keropoi@users.noreply.github.com`），并在提交说明正文下方**空一行**后，按实际参与本次改动的工具追加对应的 `Co-authored-by` 尾注：
 
 ```text
 Co-authored-by: Claude <noreply@anthropic.com>
-Co-authored-by: codex <267193182+codex@users.noreply.github.com>
-Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>
+Co-authored-by: Codex <noreply@openai.com>
+Co-authored-by: Gemini CLI <218195315+gemini-cli@users.noreply.github.com>
 ```
+
+> **说明**：GitHub 右侧 **Contributors** 栏对 `Co-authored-by` 仅统计 `User` 类型账号（忽略 `[bot]` 类型）。因此 Gemini 统一使用 `218195315+gemini-cli@users.noreply.github.com`（对应 `@gemini-cli` 终端图标账号），确保与 `@codex`、`@claude` 一样稳定显示在仓库主页 Contributors 列表中。
 
 ### 执行要点
 - `Co-authored-by:` 必须位于 commit message 最底部，且与正文之间**至少保留一个空行**。
-- 仅标注实际参与编写、修改或审查当前暂存改动的 Agent；若多 Agent 协作完成同一提交，每个邮箱单独占一行且不重复。
+- 仅标注实际参与编写、修改或审查当前暂存改动的 Agent；若仅代为执行 Git 命令，保留实际作者署名；多 Agent 协作完成同一提交时，每个邮箱单独占一行且不重复。
 - 命令行提交可使用多个 `-m` 参数或 `--trailer`：
   ```bash
   git commit -m "docs: update architecture and handoff notes" \
-    -m "Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>"
+    --trailer "Co-authored-by: Gemini CLI <218195315+gemini-cli@users.noreply.github.com>"
   ```
 - Squash / Rebase 合并分支时，需保留各子提交中所有参与 Agent 的 `Co-authored-by` 尾注，合入默认分支 `main` 后即可在 GitHub 右侧 Contributors 栏显示对应头像。

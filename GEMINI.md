@@ -8,7 +8,7 @@
    - **全局一致性审查**：在代码改动后检查 C# 桥接层、前端注入脚本、PowerShell 安装脚本与中英文文档之间的参数、端口、模型名和错误提示是否一致。
 
 2. **Git 提交强制署名提醒**：
-   - Antigravity / Gemini CLI 默认不会自动注入共同作者尾注。每次由 Gemini 执行 `git commit` 时，**必须**在提交信息末尾空一行显式附带：
+   - Antigravity / Gemini CLI 默认不会自动注入共同作者尾注。每次由 Gemini 执行 `git commit` 时，**必须**在提交信息末尾空一行显式附带（使用 `User` 类型的 `@gemini-cli` 账号以触发 GitHub Contributors 栏显示）：
      ```text
-     Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>
+     Co-authored-by: Gemini CLI <218195315+gemini-cli@users.noreply.github.com>
      ```

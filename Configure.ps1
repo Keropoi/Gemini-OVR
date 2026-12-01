@@ -1,6 +1,6 @@
 param(
-    [ValidateSet('Install','Activate','Restore')][string]$Action='Install',
-    [string]$OvrDirectory
+    [ValidateSet('Setup','Install','Activate','Restore')][string]$Action='Install',
+    [string]$OvrDirectory=$env:OVR_TOOLKIT_DIR
 )
 $ErrorActionPreference='Stop'
 $stockHash='3D638F77E32E152ABA58FFC0F60BC1876403687725E3DD68479CB3535CAA51E8'
@@ -49,13 +49,13 @@ function AtomicBytes($path,[byte[]]$bytes,$expectedHash) {
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
 }
 function SelectProvider([bool]$useGoogle) {
-    if (Get-Process -Name 'OVR Toolkit','OVR Toolkit Settings' -ErrorAction SilentlyContinue) { throw 'Close OVR Toolkit before changing its provider.' }
     $hash=HashFile $settings
     $original=[IO.File]::ReadAllBytes($settings)
     $json=[IO.File]::ReadAllText($settings)
     $config=$json | ConvertFrom-Json
     if ($config.UseGoogleCloud -isnot [bool]) { throw 'Unexpected OVR settings format.' }
     if ($config.UseGoogleCloud -eq $useGoogle) { return }
+    if (Get-Process -Name 'OVR Toolkit','OVR Toolkit Settings' -ErrorAction SilentlyContinue) { throw 'Close OVR Toolkit before changing its provider.' }
     $rx=[regex]'("UseGoogleCloud"\s*:\s*)(true|false)'
     if ($rx.Matches($json).Count -ne 1) { throw 'Expected a single provider setting.' }
     $new=$rx.Replace($json,('${1}'+$useGoogle.ToString().ToLowerInvariant()))
@@ -68,6 +68,12 @@ function SelectProvider([bool]$useGoogle) {
 }
 $installed=if (Test-Path -LiteralPath $marker) { [IO.File]::ReadAllText($marker).Trim() }
 $actual=HashFile $proxy
+if ($Action -in 'Setup','Activate') {
+    if (![IO.File]::Exists($settings)) { throw 'Run OVR Toolkit once, close it, then start Gemini-OVR again.' }
+    $app=Join-Path $PSScriptRoot 'app\GeminiOVR.exe'
+    $check=Start-Process -FilePath $app -ArgumentList '--check-key' -WindowStyle Hidden -Wait -PassThru
+    if ($check.ExitCode -ne 0) { throw 'Enter your Gemini API key in .env, save the file, then start Gemini-OVR again.' }
+}
 if ($Action -eq 'Restore') {
     if ($actual -ne $stockHash -and $actual -ne $installed) { throw 'Steam or another program changed the page. It was left intact.' }
     if ((HashFile $backup) -ne $stockHash) { throw 'Original backup could not be verified.' }
@@ -78,8 +84,6 @@ if ($Action -eq 'Restore') {
 }
 if ($Action -eq 'Activate') {
     if (!$installed -or $actual -ne $installed) { throw 'Install the matching Speech Proxy page first.' }
-    & dotnet (Join-Path $PSScriptRoot 'app/GeminiOVR.dll') --check-key
-    if ($LASTEXITCODE -ne 0) { throw 'Set GEMINI_API_KEY in .env.local first.' }
     SelectProvider $false
     Write-Output 'OVR voice provider: Speech Proxy'
     exit 0
@@ -103,9 +107,11 @@ $bytes=$encoding.GetBytes($patched)
 $sha=[Security.Cryptography.SHA256]::Create()
 try { $newHash=([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-','') } finally { $sha.Dispose() }
 if ($newHash -ne $actual) {
+    if (Get-Process -Name 'OVR Toolkit','OVR Toolkit Settings' -ErrorAction SilentlyContinue) { throw 'Close OVR Toolkit before installing the proxy page.' }
     AtomicBytes $proxy $bytes $actual
     try { [IO.File]::WriteAllText($marker,$newHash) }
     catch { AtomicBytes $proxy ([IO.File]::ReadAllBytes($backup)) $newHash; throw }
 }
 if ((HashFile $proxy) -ne $newHash) { throw 'Installed page validation failed.' }
-Write-Output "Speech Proxy page installed and verified: $newHash"
+if ($Action -eq 'Setup') { SelectProvider $false }
+Write-Output 'Speech Proxy is ready.'

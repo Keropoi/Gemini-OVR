@@ -12,7 +12,9 @@ internal static class GeminiLive
         // Resolve from the executable so Steam and desktop launches use the same file.
         var binaryDirectory = new DirectoryInfo(AppContext.BaseDirectory);
         var projectDirectory = binaryDirectory;
-        while (projectDirectory != null && !File.Exists(Path.Combine(projectDirectory.FullName, "GeminiOVR.csproj")))
+        while (projectDirectory != null &&
+               !File.Exists(Path.Combine(projectDirectory.FullName, "Configure.ps1")) &&
+               !File.Exists(Path.Combine(projectDirectory.FullName, "GeminiOVR.csproj")))
             projectDirectory = projectDirectory.Parent;
         var root = (projectDirectory ?? binaryDirectory).FullName;
         foreach (var fileName in new[] { ".env.local", ".env" })
@@ -27,7 +29,9 @@ internal static class GeminiLive
                     return key;
             }
         }
-        return Environment.GetEnvironmentVariable("GEMINI_API_KEY", EnvironmentVariableTarget.User)?.Trim();
+        var sessionKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY")?.Trim();
+        return !string.IsNullOrWhiteSpace(sessionKey) ? sessionKey :
+            Environment.GetEnvironmentVariable("GEMINI_API_KEY", EnvironmentVariableTarget.User)?.Trim();
     }
 
     public static async Task<ClientWebSocket> Open(CancellationToken cancel)
@@ -84,7 +88,7 @@ internal static class GeminiLive
 
 internal sealed class MissingGeminiKey : Exception
 {
-    public MissingGeminiKey() : base("Set GEMINI_API_KEY in .env.local.") { }
+    public MissingGeminiKey() : base("Enter your Gemini API key in .env or .env.local.") { }
 }
 
 internal sealed class ProviderClosed : IOException
@@ -94,7 +98,7 @@ internal sealed class ProviderClosed : IOException
         : base($"Gemini close {(int?)status}: {System.Text.RegularExpressions.Regex.Replace(detail ?? "", @"[A-Za-z0-9_-]{30,}", "[redacted]")}")
     {
         UserMessage = status == WebSocketCloseStatus.PolicyViolation
-            ? "Google 未接受此请求，请检查该项目的授权密钥、模型权限或配额。"
-            : "Gemini 会话已结束。";
+            ? "Google declined the request. Check your API key, model access and quota."
+            : "The Gemini session ended.";
     }
 }

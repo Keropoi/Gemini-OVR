@@ -1,5 +1,9 @@
+using System.Runtime.InteropServices;
+
 internal class Program
 {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int MessageBoxW(IntPtr owner, string message, string title, uint flags);
     static async Task<int> Main(string[] args)
     {
         if (args.SequenceEqual(new[] { "--check-key" }))
@@ -26,7 +30,7 @@ internal class Program
         {
             try { await SpeechBridge.Run(args.Length == 0); return 0; }
             catch (Exception ex) when (args.Length == 0) {
-                System.Windows.Forms.MessageBox.Show(ex.Message, "OVR Toolkit - Gemini");
+                MessageBoxW(IntPtr.Zero, ex.Message, "Gemini-OVR", 0x10);
                 return 1;
             }
         }

@@ -73,8 +73,8 @@ internal static class SpeechBridge
                 if (local.State == WebSocketState.Open)
                 {
                     using var brief = new CancellationTokenSource(1500);
-                    var message = error is MissingGeminiKey ? "请在 Gemini-OVR 项目的 .env.local 中填写 GEMINI_API_KEY" :
-                        error is ProviderClosed p ? p.UserMessage : "连接中断，请检查本机转写程序和网络";
+                    var message = error is MissingGeminiKey ? error.Message :
+                        error is ProviderClosed p ? p.UserMessage : "Connection lost. Check the Gemini-OVR launcher and your network.";
                     try { await GeminiLive.Send(local, new { error = message }, brief.Token); } catch (WebSocketException) { }
                 }
             }

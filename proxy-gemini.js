@@ -23,7 +23,7 @@ function dispatchOvrCommand(line) {
   const label = document.createElement('p');
   label.setAttribute('role', 'status');
   document.body.appendChild(label);
-  const status = text => { label.textContent = 'Gemini 普通话 · ' + text; };
+  const status = text => { label.textContent = 'Gemini Mandarin · ' + text; };
   function emit(text, final) {
     // OVR uses the confidence field as a display threshold for interim text.
     const result = {isFinal: final, length: 1, alternatives: [{confidence: 1, transcript: text}]};
@@ -74,7 +74,7 @@ function dispatchOvrCommand(line) {
     const ws = new WebSocket('ws://127.0.0.1:49735/speech');
     s.ws = ws;
     let deliberateRotation = false;
-    s.timer = setTimeout(() => fail(s, '连接超时，请检查本机转写程序。'), 15000);
+    s.timer = setTimeout(() => fail(s, 'Connection timed out. Check that Gemini-OVR is running.'), 15000);
     ws.onmessage = e => {
       if (current !== s || s.ws !== ws) return;
       const msg = JSON.parse(e.data);
@@ -85,7 +85,7 @@ function dispatchOvrCommand(line) {
         s.retries = 0;
         for (const frame of s.buffer) ws.send(frame);
         s.buffer = [];
-        status('正在听写');
+        status('Listening');
         s.rotate = setTimeout(() => {
           // Finish the current segment before switching the ten-minute session.
           deliberateRotation = true; s.ready = false;
@@ -100,9 +100,9 @@ function dispatchOvrCommand(line) {
       clearTimeout(s.timer); clearTimeout(s.rotate);
       s.ready = false;
       if (!deliberateRotation && ++s.retries > 2) {
-        fail(s, '连接失败，请打开 Gemini 转写启动程序，再点一次 OVR 麦克风。'); return;
+        fail(s, 'Connection failed. Run Start-Gemini-OVR.cmd, then tap the OVR microphone again.'); return;
       }
-      status('正在重新连接');
+      status('Reconnecting');
       s.timer = setTimeout(() => connect(s), deliberateRotation ? 150 : 600 * s.retries);
     };
   }
@@ -110,10 +110,10 @@ function dispatchOvrCommand(line) {
     if (current) return;
     const s = {buffer: [], retries: 0, ready: false};
     current = s;
-    status('正在连接 Virtual Desktop 麦克风');
+    status('Connecting to the Virtual Desktop microphone');
     try {
       if (!window.isSecureContext || location.origin !== 'http://localhost:5000')
-        throw Error('请从 OVR Toolkit 打开的本机 Speech Proxy 页面使用。');
+        throw Error('Use the local Speech Proxy page opened by OVR Toolkit.');
       let devices = await navigator.mediaDevices.enumerateDevices();
       const vd = d => d.kind === 'audioinput' && d.deviceId !== 'default' &&
         d.deviceId !== 'communications' && /virtual desktop audio/i.test(d.label);
@@ -126,15 +126,15 @@ function dispatchOvrCommand(line) {
         device = devices.find(vd);
       }
       if (current !== s) return;
-      if (!device) throw Error('未发现 Virtual Desktop 麦克风，请连接头显并启用麦克风透传。');
+      if (!device) throw Error('Virtual Desktop microphone not found. Connect your headset and enable microphone passthrough.');
       const mic = await navigator.mediaDevices.getUserMedia({audio: {deviceId: {exact: device.deviceId}, channelCount: 1}});
       if (current !== s) { mic.getTracks().forEach(t => t.stop()); return; }
       s.mic = mic;
-      mic.getAudioTracks()[0].onended = () => fail(s, '麦克风已断开。');
+      mic.getAudioTracks()[0].onended = () => fail(s, 'The microphone disconnected.');
       s.ctx = new AudioContext({sampleRate: 16000});
-      if (s.ctx.sampleRate !== 16000) throw Error('浏览器无法以 16 kHz 采集。');
+      if (s.ctx.sampleRate !== 16000) throw Error('This browser cannot capture audio at 16 kHz.');
       if (s.ctx.state === 'suspended') {
-        status('请在此页面点击“启用麦克风”，然后继续。');
+        status('Click Enable microphone on this page to continue.');
         await s.ctx.resume();
       }
       if (current !== s) return;
@@ -148,32 +148,32 @@ function dispatchOvrCommand(line) {
       s.node.port.onmessage = e => {
         if (current !== s) return;
         if (s.ready && s.ws.readyState === WebSocket.OPEN) {
-          if (s.ws.bufferedAmount > 160000) { fail(s, '网络发送堵塞，请重新开始听写。'); return; }
+          if (s.ws.bufferedAmount > 160000) { fail(s, 'The network is too slow to send audio. Restart dictation.'); return; }
           s.ws.send(e.data);
         } else if (s.buffer.length < 100) s.buffer.push(e.data);
-        else fail(s, '连接等待时间过长，请重新开始听写。');
+        else fail(s, 'The connection took too long. Restart dictation.');
       };
       connect(s);
     } catch (e) {
-      fail(s, e.name === 'NotAllowedError' ? '请在此页面允许浏览器使用麦克风。' : e.message);
+      fail(s, e.name === 'NotAllowedError' ? 'Allow microphone access on this page.' : e.message);
     }
   }
   const enable = document.createElement('button');
-  enable.textContent = '启用麦克风';
+  enable.textContent = 'Enable microphone';
   enable.onclick = async () => {
     try {
       if (current && current.ctx && current.ctx.state === 'suspended') await current.ctx.resume();
       const stream = await navigator.mediaDevices.getUserMedia({audio: true});
       stream.getTracks().forEach(t => t.stop());
-      if (!current) status('已授权，可在 OVR 点击麦克风');
-    } catch { status('请在浏览器中允许麦克风权限。'); }
+      if (!current) status('Microphone access granted. Tap the microphone in OVR.');
+    } catch { status('Allow microphone access in your browser.'); }
   };
   document.body.appendChild(enable);
-  plugin.Init = () => { proxyData('SpeechDetectionInit:'); status('就绪'); };
+  plugin.Init = () => { proxyData('SpeechDetectionInit:'); status('Ready'); };
   plugin.IsAvailable = () => proxyData('SpeechDetectionIsAvailable:true');
   plugin.Start = start;
-  plugin.Stop = () => { if (current) dispose(current, true); status('已停止'); };
-  plugin.Abort = () => { if (current) dispose(current, false); status('已取消'); };
+  plugin.Stop = () => { if (current) dispose(current, true); status('Stopped'); };
+  plugin.Abort = () => { if (current) dispose(current, false); status('Cancelled'); };
   plugin.SetLanguage = () => {}; // The adapter always requests Simplified Mandarin.
   window.addEventListener('pagehide', plugin.Abort);
 })();

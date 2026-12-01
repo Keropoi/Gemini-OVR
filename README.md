@@ -1,12 +1,20 @@
 # Gemini-OVR
 
-戴着 VR 头显打字不方便，OVR Toolkit 的语音识别菜单又缺少简体中文。这个非盈利测试项目通过 Speech Proxy 接入 Gemini，让你在 OVR 键盘里直接说普通话。说话时可以看到临时文字，停顿后得到完整的一句。
+[简体中文](README.zh-CN.md)
 
-## 在 Windows 上使用
+Gemini-OVR is a non-profit experiment in Mandarin dictation for OVR Toolkit. Speak into your Virtual Desktop headset microphone and watch your words appear on the OVR keyboard. Gemini updates the text as you speak and sends the final sentence through Speech Proxy when you pause.
 
-1. 在 Steam 安装并运行一次 OVR Toolkit，然后退出。用 Virtual Desktop 连接头显并打开麦克风透传。电脑上还需要安装 [.NET 8 SDK](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。
-2. 下载并解压本仓库，把根目录的 `.env` 复制为 `.env.local`，用自己的 Gemini API Key 替换引号里的占位文字。请使用已开通 Gemini 实时转写的项目。如果账户采用预付费，预付余额需要大于零。[获取 API Key](https://aistudio.google.com/api-keys)
-3. 双击 `Install.cmd`。安装程序会找到 OVR Toolkit，备份原代理页面，并把语音提供方切换为 Speech Proxy。
-4. 以后用 `Start-Gemini-OVR.cmd` 启动。首次使用时，在 Speech Proxy 页面允许麦克风权限，然后点 OVR 键盘上的麦克风说普通话。
+## Windows quick start
 
-目前已用 Windows、Virtual Desktop 和 OVR Toolkit 的简体中文听写流程测试。要恢复原来的语音设置，退出 OVR Toolkit 后双击 `Restore.cmd`。
+1. Install OVR Toolkit through Steam, open it once, then close it. Connect your headset with Virtual Desktop and enable microphone passthrough.
+2. Download the **Windows x64 ZIP** under **Assets** on the [Releases page](https://github.com/Keropoi/Gemini-OVR/releases/latest) and extract it to a folder you plan to keep. The ZIP includes the runtime.
+3. Open the included `.env` file with Notepad. Replace `AI APIkey` between the quotes with your own Gemini API key and save. Your Google project needs access to Gemini Live transcription. [Get a Gemini API key](https://aistudio.google.com/api-keys)
+4. Double-click `Start-Gemini-OVR.cmd`. On first launch it backs up the original proxy page and selects Speech Proxy in OVR Toolkit. Allow microphone access on the Speech Proxy page, then tap the microphone on the OVR keyboard and speak Mandarin.
+
+Use the same launcher each time you play. To restore your previous OVR voice settings, close OVR Toolkit and run `Restore.cmd`.
+
+If Windows blocks the downloaded PowerShell script, right-click the original ZIP, open **Properties**, select **Unblock** if shown, and extract it again.
+
+## Build from source
+
+On Windows, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Copy `.env` to `.env.local`, fill in your key, and run `Install.cmd` to build and configure the app. Then use `Start-Gemini-OVR.cmd`.

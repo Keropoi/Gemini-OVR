@@ -18,3 +18,11 @@ If Windows blocks the downloaded PowerShell script, right-click the original ZIP
 ## Build from source
 
 On Windows, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Copy `.env` to `.env.local`, fill in your key, and run `Install.cmd` to build and configure the app. Then use `Start-Gemini-OVR.cmd`.
+
+## Leda voice demo (source build)
+
+Close OVR Toolkit and build the current source. The voice modes use `gemini-3.1-flash-live-preview`. Install VB-CABLE, select **CABLE Output** as the microphone in VRChat, unmute it and enable OSC in the Action Menu. Keep game audio on your headset. [VB-CABLE](https://vb-audio.com/Cable/)
+
+Launch Gemini-OVR and click **Enable microphone** in the Chrome or Edge Speech Proxy tab. In OVR's recognition language menu, select **Gemini**, then **中译日 · Leda** for Mandarin-to-Japanese or **中文换声 · Leda** to repeat Mandarin in the same playful voice. Tap the usual keyboard microphone to speak. Select **普通话听写** for the original keyboard dictation. Mode changes take effect on the next microphone session.
+
+The proxy plays generated speech to **CABLE Input**. At the end of each turn, the bridge posts the output transcript to the local VRChat Chatbox on UDP port 9000. Source installation runs one offline smoke check for both modes before publishing. To repeat it, run `dotnet run --project tests/VoiceSmoke.csproj -c Release`. In VR, try one question in each mode and check the language, wording, voice and caption with another listener.

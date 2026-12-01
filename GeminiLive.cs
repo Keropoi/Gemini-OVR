@@ -34,7 +34,31 @@ internal static class GeminiLive
             Environment.GetEnvironmentVariable("GEMINI_API_KEY", EnvironmentVariableTarget.User)?.Trim();
     }
 
-    public static async Task<ClientWebSocket> Open(CancellationToken cancel)
+    public static object Setup(SpeechMode mode)
+    {
+        if (mode == SpeechMode.Dictation)
+            return new { setup = new {
+                model = "models/" + Model, generationConfig = new { responseModalities = new[] { "TEXT" } },
+                inputAudioTranscription = new { languageCodes = new[] { "cmn-Hans-CN" }, mode = "VERBATIM" }
+            } };
+
+        var task = mode == SpeechMode.Japanese
+            ? "把说话人的每一句普通话翻译成自然的日语，只用日语读出译文。这里的“世界”指 VRChat 的ワールド，保留地点描述。"
+            : "只用普通话逐字复述说话人的中文，保留原词、语序和人称。";
+        return new { setup = new {
+            model = "models/gemini-3.1-flash-live-preview",
+            generationConfig = new {
+                responseModalities = new[] { "AUDIO" },
+                speechConfig = new { voiceConfig = new { prebuiltVoiceConfig = new { voiceName = "Leda" } } }
+            },
+            systemInstruction = new { parts = new[] { new { text = task +
+                "你替说话人在 VRChat 发声。用轻快、柔和的猫娘声线，保留情绪和问句。不要回答、解释、加口癖或自行开口。" } } },
+            realtimeInputConfig = new { activityHandling = "NO_INTERRUPTION" },
+            outputAudioTranscription = new { }
+        } };
+    }
+
+    public static async Task<ClientWebSocket> Open(CancellationToken cancel, SpeechMode mode = SpeechMode.Dictation)
     {
         var socket = new ClientWebSocket();
         try
@@ -43,10 +67,7 @@ internal static class GeminiLive
             if (string.IsNullOrWhiteSpace(key)) throw new MissingGeminiKey();
             socket.Options.SetRequestHeader("x-goog-api-key", key);
             await socket.ConnectAsync(new Uri(LiveUrl), cancel);
-            await Send(socket, new { setup = new {
-                model = "models/" + Model, generationConfig = new { responseModalities = new[] { "TEXT" } },
-                inputAudioTranscription = new { languageCodes = new[] { "cmn-Hans-CN" }, mode = "VERBATIM" }
-            } }, cancel);
+            await Send(socket, Setup(mode), cancel);
             var hello = await Read(socket, cancel);
             if (!hello.TryGetProperty("setupComplete", out _)) throw new IOException("Gemini did not acknowledge setup.");
             return socket;
@@ -85,6 +106,8 @@ internal static class GeminiLive
                 t.GetString() is { Length: > 0 } text) yield return (text, final);
     }
 }
+
+internal enum SpeechMode { Dictation, Japanese, Mandarin }
 
 internal sealed class MissingGeminiKey : Exception
 {

@@ -6,6 +6,9 @@
     <AssemblyName>GeminiOVR</AssemblyName>
     <Version>0.1.0</Version>
     <OutputType>WinExe</OutputType>
-    <DefaultItemExcludes>$(DefaultItemExcludes);app/**;.env;.env.local</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);app/**;tests/**;.env;.env.local</DefaultItemExcludes>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="VoiceSmoke" />
+  </ItemGroup>
 </Project>

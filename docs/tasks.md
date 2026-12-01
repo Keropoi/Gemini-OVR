@@ -36,3 +36,9 @@
 - [ ] **[Gemini]** 执行 `--test-pcm` 基准测试并更新中英文故障排查文档
   - 涉及文件：`docs/experiment_log.md`, `README.md`, `README.zh-CN.md`
   - 验收标准：实验指标完整落盘，中英文 README 参数与最新代码完全一致
+
+## Leda 最小演示
+
+- [x] 在原 OVR 菜单接入日语同传与中文换声，复用键盘麦克风并保留普通话听写。
+- [x] 构建时执行 `dotnet run --project tests/VoiceSmoke.csproj -c Release`，验证两个模式的 Leda 配置、PCM 往返和最终 OSC 字幕。
+- [ ] 用户填入 Key 后，在 VRChat 里各说一个问句，确认语言、听感、字幕与延迟。设备兼容性和长时间游玩问题按实机反馈跟进。

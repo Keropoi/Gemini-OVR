@@ -1,5 +1,5 @@
 /.env.local
 /app/
-/bin/
-/obj/
+bin/
+obj/
 /.vs/
